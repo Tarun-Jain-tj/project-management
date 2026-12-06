@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pm_owner
+      POSTGRES_PASSWORD: pm_dev_only
+      POSTGRES_DB: pm
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./server/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pm_owner -d pm"]
+      interval: 5s
+      retries: 10
+  server:
+    build: ./server
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://pm_app:pm_app_dev@db:5432/pm
+      JWT_SECRET: local-development-secret-change-before-deploy-32
+    ports: ["4000:4000"]
+    depends_on:
+      db: { condition: service_healthy }
+  web:
+    build: ./web
+    environment:
+      VITE_GRAPHQL_URL: http://localhost:4000/
+    ports: ["5173:80"]
+    depends_on: [server]
+volumes:
+  pgdata:

@@ -1,0 +1,29 @@
+scalar Date
+scalar DateTime
+
+enum Role { OWNER ADMIN MEMBER VIEWER }
+enum Priority { URGENT HIGH MEDIUM LOW NONE }
+enum StatusCategory { TODO IN_PROGRESS DONE }
+
+type User { id: ID!, name: String!, email: String! }
+type AuthPayload { token: String!, user: User! }
+type ProjectStatus { id: ID!, name: String!, category: StatusCategory!, position: Int! }
+type Label { id: ID!, name: String!, color: String! }
+type Project { id: ID!, key: String!, name: String!, organizationId: ID!, statuses: [ProjectStatus!]!, labels: [Label!]! }
+type Task { id: ID!, identifier: String!, title: String!, description: String, status: ProjectStatus!, priority: Priority!, assignee: User, dueDate: Date, position: Float!, version: Int!, isOverdue: Boolean! }
+type TaskEdge { cursor: String!, node: Task! }
+type PageInfo { hasNextPage: Boolean!, endCursor: String }
+type TaskConnection { edges: [TaskEdge!]!, pageInfo: PageInfo!, totalCount: Int! }
+type StatusCount { status: ProjectStatus!, count: Int! }
+type PriorityCount { priority: Priority!, count: Int! }
+type AssigneeCount { assignee: User, count: Int! }
+type TaskSummary { total: Int!, overdue: Int!, byStatus: [StatusCount!]!, byPriority: [PriorityCount!]!, byAssignee: [AssigneeCount!]! }
+
+input TaskFilter { statusIds: [ID!] assigneeIds: [ID!] unassigned: Boolean priorities: [Priority!] dueFrom: Date dueTo: Date search: String }
+input SignUpInput { name: String!, email: String!, password: String!, organizationName: String! }
+input LoginInput { email: String!, password: String! }
+input MoveTaskInput { id: ID!, expectedVersion: Int!, statusId: ID!, afterTaskId: ID, beforeTaskId: ID }
+
+type Query { me: User!, organizations: [Organization!]!, project(id: ID!): Project, tasks(projectId: ID!, filter: TaskFilter, first: Int = 20, after: String): TaskConnection!, taskSummary(projectId: ID!, filter: TaskFilter): TaskSummary! }
+type Organization { id: ID!, name: String!, slug: String!, projects: [Project!]! }
+type Mutation { signUp(input: SignUpInput!): AuthPayload!, logIn(input: LoginInput!): AuthPayload!, moveTask(input: MoveTaskInput!): Task! }
